@@ -1,0 +1,18 @@
+{
+  "name": "GRIDWISE AI — Smart Energy & Solar Intelligence",
+  "short_name": "GRIDWISE AI",
+  "description": "Pakistani DISCO tariff calculator, AI bill scanner, solar advisor, and home energy optimizer.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07080B",
+  "theme_color": "#07080B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
