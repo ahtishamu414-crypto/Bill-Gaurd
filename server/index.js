@@ -14,6 +14,7 @@ const LLM_MODEL = process.env.LLM_MODEL || 'gpt-4o-mini';
 const LLM_VISION_MODEL = process.env.LLM_VISION_MODEL || LLM_MODEL;
 
 app.use(cors());
+app.set('trust proxy', 1); // Correct client IPs (and rate-limit keys) behind Vercel's proxy
 app.use(express.json({ limit: '5mb' }));
 
 // Handle >5MB payload errors cleanly
@@ -269,6 +270,26 @@ app.post('/api/alerts/whatsapp', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`GridWise AI proxy listening on http://localhost:${PORT}`);
+// Error handler: the file-based user store is not writable on serverless
+// (read-only filesystem), so account writes fail cleanly with 503 instead
+// of a cryptic 500. Demo login is client-side and unaffected; Supabase
+// auth is the persistent path.
+app.use((err, _req, res, _next) => {
+  if (err && err.code === 'STORE_UNAVAILABLE') {
+    return res.status(503).json({
+      error: 'Accounts are not stored on this deployment (serverless filesystem). Use the demo account or connect Supabase.',
+      fallback: true,
+    });
+  }
+  return res.status(500).json({ error: err?.message || 'Server error', fallback: true });
 });
+
+export default app;
+
+// Local dev only: on Vercel the app is exported as a serverless function
+// (see api/index.js) and must not call listen().
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`GridWise AI proxy listening on http://localhost:${PORT}`);
+  });
+}

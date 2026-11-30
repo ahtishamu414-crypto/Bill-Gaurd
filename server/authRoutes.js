@@ -17,7 +17,12 @@ function ensureStore() {
 }
 
 function readUsers() {
-  ensureStore();
+  try {
+    ensureStore();
+  } catch {
+    // Store unreachable (e.g. read-only serverless filesystem): no users.
+    return [];
+  }
   try {
     const raw = fs.readFileSync(USERS_FILE, 'utf8');
     const parsed = JSON.parse(raw);
@@ -28,8 +33,16 @@ function readUsers() {
 }
 
 function writeUsers(users) {
-  ensureStore();
-  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
+  try {
+    ensureStore();
+    fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
+  } catch {
+    // Read-only filesystem (e.g. Vercel serverless): fail explicitly so the
+    // API can answer 503 instead of crashing the route with a 500.
+    const err = new Error('User store is not writable on this deployment');
+    err.code = 'STORE_UNAVAILABLE';
+    throw err;
+  }
 }
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
